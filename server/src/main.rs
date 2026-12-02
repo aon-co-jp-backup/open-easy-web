@@ -280,7 +280,7 @@ fn ime_banner_html() -> String {
 An AI IME that shows the converted (kanji) result as you type, with Japanese⇔English translation, Chinese, many languages and term dictionaries.</p>\
 <p style=\"margin:0 0 6px\"><a href=\"/ime\"><b>ブラウザで試す(オンライン画面) / Try it in the browser</b></a></p>\
 <div><b>ダウンロード / Download</b>{}</div></section>",
-        ime_installers_html()
+        ime_installerhtml()
     )
 }
 
@@ -367,7 +367,7 @@ async fn dispatch(state: Arc<AppState>, req: Request<Incoming>) -> Response<BoxB
     if method == Method::GET && (path == "/ime/download" || path == "/ime/download/") {
         let html = format!(
             "<!DOCTYPE html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>aruaru-IME ダウンロード</title><style>:root{{--bg:#111;--fg:#fff;--acc:#4a9eff}}@media (prefers-color-scheme:light){{:root{{--bg:#fff;--fg:#111}}}}body{{margin:0;background:var(--bg);color:var(--fg);font:18px system-ui,sans-serif;padding:16px;max-width:760px}}a{{color:var(--acc)}}li{{margin:10px 0}}</style></head><body><h2>aruaru-IME ダウンロード / Download</h2><p>お使いの OS を選んでください。 / Choose your OS.</p>{}<p><b>Android のスマホ・タブレット</b>: APK を入れたら、アプリを開き、案内に従って「aruaru-IME」キーボードを有効にしてください。 / On Android phones and tablets: install the APK, open the app and enable the aruaru-IME keyboard.</p><p><b>macOS / Linux</b>: ダウンロードしたファイルを展開して <code>sh install.sh</code> を実行します(管理者権限は不要)。 / Extract and run <code>sh install.sh</code> (no admin needed).</p><p><a href=\"/ime\">← オンライン画面 / Online screen</a></p></body></html>",
-            ime_installers_html()
+            ime_installerhtml()
         );
         return Response::builder().status(StatusCode::OK).header("content-type", "text/html; charset=utf-8").header("cache-control", "no-store").body(Full::new(Bytes::from(html))).expect("static headers");
     }
@@ -420,7 +420,7 @@ async fn dispatch(state: Arc<AppState>, req: Request<Incoming>) -> Response<BoxB
                 .status(StatusCode::OK)
                 .header("content-type", "text/html; charset=utf-8")
                 .header("cache-control", "no-store")
-                .body(Full::new(Bytes::from(open_runo_crossui::page_html(&app, "/ime/api").replace("</main>", &("<div id=\"notice\"><small><b>ご利用上の注意 / Notes</b><ul><li>この画面は、入力した内容をサーバー(easy-web.tokyo)で変換します。入力はサーバーに送られますが、保存・学習はしません。<br>This screen converts your input on the server (easy-web.tokyo). Your input is sent to the server but is not stored or learned.</li><li>自分のPCだけで変換したいときは、従来どおりインストールして「このPCの画面で開く」(http://127.0.0.1:4660/ui)を使ってください。<br>To convert only on your own PC, install the app as usual and use \"Open on this PC\" (http://127.0.0.1:4660/ui).</li><li>個人の学習や登録語は、オンライン画面には反映されません。<br>Your personal learning and registered words are not applied on this online screen.</li><li>中国語・季節用語・優先順位などの辞書は、サーバー側でも同じものが使われます。<br>The same dictionaries (Chinese, seasonal terms, candidate priorities, etc.) are used on the server.</li><li>短時間に大量の操作をすると、一時的に制限されることがあります。<br>Very rapid bursts of requests may be temporarily limited.</li></ul></small></div>".to_string() + "<div id=\"installers\"><b>インストーラー(OSを選ぶ) / Installers</b>" + &ime_installers_html() + "</div></main>")))))
+                .body(Full::new(Bytes::from(open_runo_crossui::page_html(&app, "/ime/api").replace("</main>", &("<div id=\"notice\"><small><b>ご利用上の注意 / Notes</b><ul><li>この画面は、入力した内容をサーバー(easy-web.tokyo)で変換します。入力はサーバーに送られますが、保存・学習はしません。<br>This screen converts your input on the server (easy-web.tokyo). Your input is sent to the server but is not stored or learned.</li><li>自分のPCだけで変換したいときは、従来どおりインストールして「このPCの画面で開く」(http://127.0.0.1:4660/ui)を使ってください。<br>To convert only on your own PC, install the app as usual and use \"Open on this PC\" (http://127.0.0.1:4660/ui).</li><li>個人の学習や登録語は、オンライン画面には反映されません。<br>Your personal learning and registered words are not applied on this online screen.</li><li>中国語・季節用語・優先順位などの辞書は、サーバー側でも同じものが使われます。<br>The same dictionaries (Chinese, seasonal terms, candidate priorities, etc.) are used on the server.</li><li>短時間に大量の操作をすると、一時的に制限されることがあります。<br>Very rapid bursts of requests may be temporarily limited.</li></ul></small></div>".to_string() + "<div id=\"installers\"><b>インストーラー(OSを選ぶ) / Installers</b>" + &ime_installerhtml() + "</div></main>")))))
                 .expect("static response headers are always valid")
         }
         // ログイン関連の API は Connect(`Auth/*`・`Account/*`、`connect.rs`)へ移した。旧 REST の `request-otp`・`verify-otp` は削除した(2026-11-04)。
