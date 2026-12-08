@@ -1345,9 +1345,9 @@ schtasks /create /tn "Daily Backup" /tr "C:\path\to\backup.bat" /sc daily /st 03
   </div>
 
   <div class="project-card">
-    <h4>RS-JSON</h4>
+    <h4>RJSON</h4>
     <p class="muted">寛容(lenient)モードと厳密(strict)モードの両方を1クレートで提供するJSON処理ライブラリ。結果は常に標準の`serde_json::Value`です。 / A JSON library offering both lenient and strict parsing, always yielding serde_json::Value.</p>
-    <span class="muted">Demo: coming soon (デモ準備中)</span> ・ <a href="https://github.com/aon-co-jp/RS-JSON" target="_blank" rel="noopener noreferrer">GitHub (詳細を見る)</a>
+    <span class="muted">Demo: coming soon (デモ準備中)</span> ・ <a href="https://github.com/aon-co-jp/RJSON" target="_blank" rel="noopener noreferrer">GitHub (詳細を見る)</a>
   </div>
 
   <div class="project-card">
@@ -1545,7 +1545,7 @@ mod tests {
     #[test]
     fn ecosystem_projects_page_lists_every_tracked_repository() {
         for repo in [
-            "RCosmo", "RFrontEnd", "RPoem", "RS-Blog", "RS-EC", "RS-Guard", "RS-JSON",
+            "RCosmo", "RFrontEnd", "RPoem", "RS-Blog", "RS-EC", "RS-Guard", "RJSON",
             "RS-Ops", "RS-SmartTCP", "RS-Sync", "RS-Gitbucket", "RUNO", "aon-tokyo",
             "aruaru-db", "aruaru-llm", "aruaru.tokyo", "audiocafe-tokyo",
             "audiocafe-tokyo-rust", "dream-os", "e-gov", "karu-tokyo", "open-cg-cad",

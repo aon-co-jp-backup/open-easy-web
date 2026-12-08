@@ -139,7 +139,7 @@ pub async fn latest_release_tag_from(client: &reqwest::Client, base_url: &str, r
         anyhow::bail!("GitHub releases API returned HTTP {}", resp.status());
     }
     let bytes = resp.bytes().await.context("GitHub releases API response could not be read")?;
-    // 他サービスの応答も、RS-JSON(サイズ・深さ・重複キーの上限つき)で読む。
+    // 他サービスの応答も、RJSON(サイズ・深さ・重複キーの上限つき)で読む。
     let release: GithubRelease = crate::json_in::parse_with_limit(&bytes, 4 * 1024 * 1024).map_err(|e| anyhow::anyhow!("GitHub releases API response was not valid JSON: {e}"))?;
     Ok(release.tag_name.trim_start_matches('v').to_string())
 }

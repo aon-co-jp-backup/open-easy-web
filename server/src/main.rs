@@ -398,7 +398,7 @@ async fn dispatch(state: Arc<AppState>, req: Request<Incoming>) -> Response<BoxB
         };
     }
 
-    // `/open_easy_web.admin.<Service>/<Method>` — Connect(POST、RS-JSON)(POST、RS-JSON、`connect.rs`参照)。
+    // `/open_easy_web.admin.<Service>/<Method>` — Connect(POST、RJSON)(POST、RJSON、`connect.rs`参照)。
     // 新しい管理APIは Connect のみ(REST は作らない。2026-11-04 方針: REST 全廃)。既存の REST 風 `/admin/...` は、触るときに順に移す。
     if let Some(rest) = connect::strip_prefix(&path) {
         return connect::dispatch(&state, req, rest).await;
@@ -514,7 +514,7 @@ pub(crate) struct UploadFile {
     pub(crate) data_base64: String,
 }
 
-/// `Sites/Upload`(Connect、POST、RS-JSON)— ファイル群を webroot へ書き込む。
+/// `Sites/Upload`(Connect、POST、RJSON)— ファイル群を webroot へ書き込む。
 pub(crate) async fn upload_files(state: &AppState, site: &str, files: Vec<UploadFile>) -> Response<BoxBody> {
     use base64::Engine as _;
     let Some(dir) = state.site_dir(site) else {
@@ -1229,7 +1229,7 @@ async fn request_email_change(state: &AppState, req: Req) -> Response<BoxBody> {
     }
 }
 
-/// `Account/ConfirmEmailChange`(Connect、POST、RS-JSON、本文 `{"token":"…"}`)— 現在のメール宛に送られた確認リンク
+/// `Account/ConfirmEmailChange`(Connect、POST、RJSON、本文 `{"token":"…"}`)— 現在のメール宛に送られた確認リンク
 /// (画面のURL `…/#/confirm-email-change?token=…`)の確認ボタンを押したときに呼ばれる。`field`に応じて
 /// 主メール改名(`rename_email`)・電話/セカンドメール更新(`update_contact`)のどちらかを行う。
 /// **GET では何も起こさない**(メールの先読み・プレビューでトークンが消費されないよう、確定は POST だけ)。
@@ -1489,7 +1489,7 @@ mod tests {
 
 
 
-    /// `Sites/Upload`(Connect、POST、RS-JSON、ファイルは base64): セッション必須、パストラバーサル拒否、実際にディスクへ書かれる。
+    /// `Sites/Upload`(Connect、POST、RJSON、ファイルは base64): セッション必須、パストラバーサル拒否、実際にディスクへ書かれる。
     #[tokio::test]
     async fn upload_over_connect_requires_session_rejects_traversal_and_writes_files() {
         let (addr, state) = spawn_test_server().await;
@@ -1561,7 +1561,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), reqwest::StatusCode::BAD_REQUEST);
-        // キー重複の本文は 400(RS-JSON)。
+        // キー重複の本文は 400(RJSON)。
         let res = client
             .post(&url)
             .bearer_auth(&token)
@@ -1573,7 +1573,7 @@ mod tests {
         assert_eq!(res.status(), reqwest::StatusCode::BAD_REQUEST);
     }
     /// メールの確認リンク: GET では何も確定せず(古い形式の案内ページ=410)、Connect の `Account/ConfirmEmailChange`
-    /// (POST、RS-JSON)でだけ確定する。トークンは1回限り。
+    /// (POST、RJSON)でだけ確定する。トークンは1回限り。
     #[tokio::test]
     async fn contact_change_is_confirmed_only_by_connect_post_not_by_get() {
         let (addr, state) = spawn_test_server().await;

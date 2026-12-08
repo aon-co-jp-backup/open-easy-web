@@ -16,15 +16,15 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use vps_tidy::{config as tidy_config, health, optimize, runner};
 
-/// JSON を読むときの上限(RS-JSON の安全な読み込み)。状態ファイルは 1 MiB まで、リクエスト本文は 4 KiB まで。
-fn limits(max_bytes: usize) -> rust_json::Limits {
-    rust_json::Limits { max_bytes, max_depth: 16, reject_duplicate_keys: true }
+/// JSON を読むときの上限(RJSON の安全な読み込み)。状態ファイルは 1 MiB まで、リクエスト本文は 4 KiB まで。
+fn limits(max_bytes: usize) -> rjson::Limits {
+    rjson::Limits { max_bytes, max_depth: 16, reject_duplicate_keys: true }
 }
 
-/// 外から来るリクエスト本文(JSON)を、RS-JSON で、上限つきで読む。
+/// 外から来るリクエスト本文(JSON)を、RJSON で、上限つきで読む。
 pub fn parse_body<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
     let text = std::str::from_utf8(bytes).map_err(|e| format!("本文が UTF-8 ではありません: {e}"))?;
-    rust_json::from_str_secure(text, &limits(4096)).map_err(|e| format!("invalid JSON: {e}"))
+    rjson::from_str_secure(text, &limits(4096)).map_err(|e| format!("invalid JSON: {e}"))
 }
 
 /// 直近の実行結果の文章は、これ以上長いと切る(画面と保存ファイルを大きくしすぎない)。
@@ -120,12 +120,12 @@ fn health_state(s: health::Status) -> &'static str {
 impl StorageMaintenance {
     /// `path` は設定と直近の結果の保存先(JSON)。`tidy_config` は、整理の規則(`vps-tidy` の設定ファイル)。
     pub fn load(path: PathBuf, tidy_config: PathBuf) -> Self {
-        let saved = std::fs::read_to_string(&path).ok().and_then(|t| rust_json::from_str_secure::<Saved>(&t, &limits(1024 * 1024)).ok()).unwrap_or_default();
+        let saved = std::fs::read_to_string(&path).ok().and_then(|t| rjson::from_str_secure::<Saved>(&t, &limits(1024 * 1024)).ok()).unwrap_or_default();
         Self { path, tidy_config, inner: Mutex::new(saved) }
     }
 
     fn save(&self, s: &Saved) {
-        if let Ok(text) = rust_json::fast::to_string_pretty(s) {
+        if let Ok(text) = rjson::fast::to_string_pretty(s) {
             if let Some(dir) = self.path.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }

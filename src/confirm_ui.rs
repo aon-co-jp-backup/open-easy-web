@@ -2,7 +2,7 @@
 //!
 //! - トークンは URL のフラグメント(`#` 以降)にあり、サーバーのログに残らない。読み取ったら、すぐにアドレスバーから消す。
 //! - **リンクを開いただけでは何も確定しない**(メールの先読み・プレビューでトークンが消費されないように)。
-//!   「確認する」ボタンを押したときだけ、Connect の `Account/ConfirmEmailChange`(POST、RS-JSON)で確定する。
+//!   「確認する」ボタンを押したときだけ、Connect の `Account/ConfirmEmailChange`(POST、RJSON)で確定する。
 
 use crate::dom::{by_id, try_by_id};
 use std::cell::RefCell;

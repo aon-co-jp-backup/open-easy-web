@@ -120,7 +120,7 @@ limits = { max_concurrent = 128, memory_mb = 1024, cpu_percent = 200, pids = 256
 restart = { max_rapid_failures = 5 }
 ```
 
-操作はConnect(新規REST無し): `open_runo.admin.v1.Admin` に `Site*` を追加する案 — `AddSite / RemoveSite / ListSites / RestartSite / SiteStatus / TailSiteLog`(JSONはRS-JSON、`x-admin-token`+将来は2FAのBearer)。`AddSite` は `sites.toml` へ永続化し、ノーダウンで反映(既存`TenantRegistry`と同じ流儀)。
+操作はConnect(新規REST無し): `open_runo.admin.v1.Admin` に `Site*` を追加する案 — `AddSite / RemoveSite / ListSites / RestartSite / SiteStatus / TailSiteLog`(JSONはRJSON、`x-admin-token`+将来は2FAのBearer)。`AddSite` は `sites.toml` へ永続化し、ノーダウンで反映(既存`TenantRegistry`と同じ流儀)。
 
 ## 7. 既存との差分(実装が要るもの)
 
@@ -141,7 +141,7 @@ restart = { max_rapid_failures = 5 }
 ## 8. 方針適合
 
 - REST新設なし。管理は Connect、サービス間は gRPC(`API-POLICY.md`)。例外(ACME・ヘルスチェック・静的配信)のみ素のHTTP。
-- JSONは RS-JSON(`from_str_secure`で上限付き読込)。
+- JSONは RJSON(`from_str_secure`で上限付き読込)。
 - VPS本番は今回触らない。実装は本仕様の確認後、まずローカル(WSL)で検証→カナリア→差し替えの既存手順。
 
 ## 9. 未決事項(ユーザーに決めてほしいこと)

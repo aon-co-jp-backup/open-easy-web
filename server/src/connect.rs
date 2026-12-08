@@ -2,7 +2,7 @@
 //!
 //! 形式は `POST /open_easy_web.admin.<Service>/<Method>`、本文は JSON(`content-type: application/json`)。
 //! RPoem の管理API(`open_runo.admin.Admin`)と呼び方をそろえつつ、`curl` からそのまま呼べる。
-//! **JSON の読み込みは RS-JSON の `parse_secure` / `from_str_secure`(サイズ・深さ・重複キーの上限つき)、書き出しは `rust_json::fast`**。
+//! **JSON の読み込みは RJSON の `parse_secure` / `from_str_secure`(サイズ・深さ・重複キーの上限つき)、書き出しは `rjson::fast`**。
 //! エラーは Connect の形式 `{"code": "...", "message": "..."}`(HTTP ステータスは Connect 仕様の対応表)。
 //!
 //! 認証: 管理系(`Notify`・`Storage`・`DistSync`・`System`・`Settings`・`LolipopCron`・`AutoUpdate`)は `x-admin-token`。
@@ -13,7 +13,7 @@
 //! `/healthz`、`/ime/...`(aruaru-IME の中継と配布)、静的ファイル、旧形式のメール確認リンクの案内ページ(410、何も確定しない)。
 //! 以前あった互換の `POST /api/auth/request-otp`・`/api/auth/verify-otp` は、利用者の `open-upstream-watch` を Connect 版にして配備したので削除した。
 //! メールの確認リンクは API ではなく**画面のURL**(`#/confirm-email-change?token=…`)で、GET では何も確定せず、確認ボタンを押したときだけ
-//! `Account/ConfirmEmailChange`(POST、RS-JSON)で確定する。ファイル送信も `Sites/Upload`(base64 の JSON)。
+//! `Account/ConfirmEmailChange`(POST、RJSON)で確定する。ファイル送信も `Sites/Upload`(base64 の JSON)。
 //! スキーマは `proto/open_easy_web/admin/v1/admin.proto`(説明用で、コード生成には使っていない)。
 
 use crate::{storage_maintenance, update_notify, AppState, BoxBody, Req};
@@ -82,7 +82,7 @@ fn error_body(code: &str, message: &str) -> Vec<u8> {
         code: &'a str,
         message: &'a str,
     }
-    rust_json::fast::to_vec(&E { code, message }).unwrap_or_else(|_| b"{}".to_vec())
+    rjson::fast::to_vec(&E { code, message }).unwrap_or_else(|_| b"{}".to_vec())
 }
 
 fn fail(code: &str, message: impl AsRef<str>) -> Response<BoxBody> {
@@ -90,7 +90,7 @@ fn fail(code: &str, message: impl AsRef<str>) -> Response<BoxBody> {
 }
 
 fn ok(value: &impl Serialize) -> Response<BoxBody> {
-    match rust_json::fast::to_vec(value) {
+    match rjson::fast::to_vec(value) {
         Ok(b) => reply(StatusCode::OK, b),
         Err(_) => fail("internal", "serialize failed"),
     }
@@ -150,21 +150,21 @@ fn is_json(req: &Req) -> bool {
         .unwrap_or(false)
 }
 
-/// 本文が空、または JSON オブジェクトであること(RS-JSON の `parse_secure`: サイズ・深さ・重複キーの上限つき)。
+/// 本文が空、または JSON オブジェクトであること(RJSON の `parse_secure`: サイズ・深さ・重複キーの上限つき)。
 fn validate_object(bytes: &[u8]) -> Result<(), String> {
     if bytes.is_empty() {
         return Ok(());
     }
     let text = std::str::from_utf8(bytes).map_err(|e| format!("本文が UTF-8 ではありません: {e}"))?;
-    let limits = rust_json::Limits { max_bytes: 64 * 1024, max_depth: 16, reject_duplicate_keys: true };
-    match rust_json::parse_secure(text, &limits) {
+    let limits = rjson::Limits { max_bytes: 64 * 1024, max_depth: 16, reject_duplicate_keys: true };
+    match rjson::parse_secure(text, &limits) {
         Ok(serde_json::Value::Object(_)) => Ok(()),
         Ok(_) => Err("本文は JSON オブジェクトです".to_string()),
         Err(e) => Err(format!("invalid JSON: {e}")),
     }
 }
 
-/// 型つきで読む(RS-JSON の `from_str_secure`)。
+/// 型つきで読む(RJSON の `from_str_secure`)。
 fn typed<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, Response<BoxBody>> {
     update_notify::parse_body(bytes).map_err(|e| fail("invalid_argument", e))
 }
@@ -252,7 +252,7 @@ pub async fn dispatch(state: &Arc<AppState>, mut req: Req, rest: &str) -> Respon
         }
     }
     let bytes = req.body().clone().collect().await.map(|c| c.to_bytes()).unwrap_or_default();
-    // `Sites/Upload` は本文が大きいので、ここでは検証せず、読み込み(RS-JSON、上限 UPLOAD_MAX)の中で検証する。
+    // `Sites/Upload` は本文が大きいので、ここでは検証せず、読み込み(RJSON、上限 UPLOAD_MAX)の中で検証する。
     if !(service == "Sites" && method == "Upload") {
         if let Err(e) = validate_object(&bytes) {
             return fail("invalid_argument", e);

@@ -21,14 +21,14 @@ const MAX_BODY: usize = 8000;
 /// 同じ件名を再送しない時間(秒)。
 const DEDUP_SECS: i64 = 6 * 3600;
 
-fn limits(max_bytes: usize) -> rust_json::Limits {
-    rust_json::Limits { max_bytes, max_depth: 16, reject_duplicate_keys: true }
+fn limits(max_bytes: usize) -> rjson::Limits {
+    rjson::Limits { max_bytes, max_depth: 16, reject_duplicate_keys: true }
 }
 
-/// 外から来るリクエスト本文(JSON)を、RS-JSON で、上限つき(16 KiB)で読む。
+/// 外から来るリクエスト本文(JSON)を、RJSON で、上限つき(16 KiB)で読む。
 pub fn parse_body<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
     let text = std::str::from_utf8(bytes).map_err(|e| format!("本文が UTF-8 ではありません: {e}"))?;
-    rust_json::from_str_secure(text, &limits(16 * 1024)).map_err(|e| format!("invalid JSON: {e}"))
+    rjson::from_str_secure(text, &limits(16 * 1024)).map_err(|e| format!("invalid JSON: {e}"))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -88,12 +88,12 @@ fn kind_label(kind: &str) -> &'static str {
 
 impl UpdateNotify {
     pub fn load(path: PathBuf) -> Self {
-        let saved = std::fs::read_to_string(&path).ok().and_then(|t| rust_json::from_str_secure::<Saved>(&t, &limits(1024 * 1024)).ok()).unwrap_or_default();
+        let saved = std::fs::read_to_string(&path).ok().and_then(|t| rjson::from_str_secure::<Saved>(&t, &limits(1024 * 1024)).ok()).unwrap_or_default();
         Self { path, inner: Mutex::new(saved) }
     }
 
     fn save(&self, s: &Saved) {
-        if let Ok(text) = rust_json::fast::to_string_pretty(s) {
+        if let Ok(text) = rjson::fast::to_string_pretty(s) {
             if let Some(dir) = self.path.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }

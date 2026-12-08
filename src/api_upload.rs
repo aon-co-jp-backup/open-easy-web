@@ -1,7 +1,7 @@
 //! `open-easy-web-server`のサイト操作API(フォルダー作成・AI判定・訂正は Connect の `Sites/*`、
 //! アップロードも Connect の `Sites/Upload`)への薄い`fetch()`ラッパー。全て`Authorization: Bearer`
 //! セッショントークンが必要(`api_auth::saved_token()`)。
-//! 方式は Connect(POST、RS-JSON)(`POST /open_easy_web.admin.<Service>/<Method>`、POST、RS-JSON)で、REST は使わない
+//! 方式は Connect(POST、RJSON)(`POST /open_easy_web.admin.<Service>/<Method>`、POST、RJSON)で、REST は使わない
 //! (2026-11-04 方針)。ファイルは base64 で JSON に載せ、合計が大きいときは何回かに分けて送る。
 
 use serde::Serialize;
@@ -114,7 +114,7 @@ async fn file_to_base64(file: &web_sys::File) -> Result<String, String> {
     s.split_once(',').map(|(_, b)| b.to_string()).ok_or_else(|| "unexpected data URL".to_string())
 }
 
-/// `<input type="file" multiple>` で選択されたファイル群をアップロードする(`Sites/Upload`、Connect、POST、RS-JSON)。
+/// `<input type="file" multiple>` で選択されたファイル群をアップロードする(`Sites/Upload`、Connect、POST、RJSON)。
 /// 合計が大きいときは、何回かに分けて送る。
 pub async fn upload_files(site: &str, files: &FileList) -> Result<Value, String> {
     let mut batch: Vec<UploadItem> = Vec::new();

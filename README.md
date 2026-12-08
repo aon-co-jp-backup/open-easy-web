@@ -409,7 +409,7 @@ HTTPSで公開したい場合は、ご自身で証明書を用意し、別のTLS
 - **宛先の登録**: ログイン後のメインページ「更新のお知らせメール」で、1行1件(20件まで)。登録は管理者(`x-admin-token`)だけ。**公開の自己登録にはしていません**(確認メールの無い登録は、他人のアドレスへの迷惑メールの踏み台になるため)。メールアドレスは `lettre` の解析 + 改行・空白・カンマ等の拒否で検証し、ヘッダー注入を防ぎます。
 - **お知らせの送信**: 外部の仕組み(`version-control`、`rsa-rs` の毎晩・毎朝の更新、自動保守など)が `POST /open_easy_web.admin.Notify/Send`(`content-type: application/json`、`x-admin-token` 必須、本文 `{"kind","subject","body"}`)を呼びます。`kind` は `update-needed`(更新が必要)/ `needs-claude`(Claudeへの依頼が必要)/ `heavy-test`(重い試験を手元で)/ `info`。
 - **連投の抑制**: 同じ件名は6時間以内に再送しません(毎晩の実行で同じ知らせが溜まらないように)。履歴は直近50件を状態ファイルに残して画面に出します。
-- **管理API**(Connect(POST、RS-JSON)、`POST /open_easy_web.admin.Notify/<Method>`、`x-admin-token` 必須): `Get`(宛先・履歴・SMTP設定の有無)、`SetRecipients`(`{"emails":[...]}`)、`Send`、`SendTest`。本文は RS-JSON の `from_str_secure`(16KiB・重複キー拒否)で読み、応答は `rust_json::fast` で書く。REST は使わない。
+- **管理API**(Connect(POST、RJSON)、`POST /open_easy_web.admin.Notify/<Method>`、`x-admin-token` 必須): `Get`(宛先・履歴・SMTP設定の有無)、`SetRecipients`(`{"emails":[...]}`)、`Send`、`SendTest`。本文は RJSON の `from_str_secure`(16KiB・重複キー拒否)で読み、応答は `rjson::fast` で書く。REST は使わない。
 - **設定**: SMTP は既存の `OPEN_EASYWEB_SMTP_*`(OTP メールと共通)。状態の保存先は `OPEN_EASYWEB_UPDATE_NOTIFY_FILE`(既定 `/var/www/.open-easy-web-update-notify.json`)。
 - **正直な限界**: SMTP 実送信は、本番の SMTP でしか確認できません(ローカルでは、認証・入力検証・保存・SMTP 未設定の断りまでを確認)。SMTP が未設定だと、送信は理由つきで断ります。
 
@@ -422,10 +422,10 @@ HTTPSで公開したい場合は、ご自身で証明書を用意し、別のTLS
 - **最適化**: SSD は TRIM(Linux `fstrim`、Windows `Optimize-Volume -ReTrim`)、HDD は最適化(Windows `Optimize-Volume -Defrag`)。Windows では管理者権限が要る。
 - **既定は安全側**: 整理は**試し実行**(報告だけ)、最適化は**無効**。**自動でも実際に消す/実行する**には、画面で明示的に有効にして、確認ダイアログに答える。手動の「実際に実行」も、確認ダイアログが出る。
 - **画面**: ログイン後のメインページ「ストレージ(HDD/SSD)のメンテナンス」。健康チェック・整理の試し実行/実行・最適化の計画/実行・自動実行の設定(時刻・各項目の有効/無効)。
-- **管理API**(Connect(POST、RS-JSON)、`POST /open_easy_web.admin.Storage/<Method>`、本文は JSON、`x-admin-token` 必須): `GetMaintenance`(設定と直近の結果)、`SetSettings`、`RunHealth`、`RunTidy`、`RunOptimize`(後の2つは、本文 `{"apply": true}` のときだけ実際に実行。省くと試し実行・計画だけ)。リクエスト本文は、RS-JSON の `from_str_secure`(サイズ4KiB・深さ・重複キーの上限つき)で読む。REST は使わない。
+- **管理API**(Connect(POST、RJSON)、`POST /open_easy_web.admin.Storage/<Method>`、本文は JSON、`x-admin-token` 必須): `GetMaintenance`(設定と直近の結果)、`SetSettings`、`RunHealth`、`RunTidy`、`RunOptimize`(後の2つは、本文 `{"apply": true}` のときだけ実際に実行。省くと試し実行・計画だけ)。リクエスト本文は、RJSON の `from_str_secure`(サイズ4KiB・深さ・重複キーの上限つき)で読む。REST は使わない。
 - **自動実行**: 毎日、設定した時刻(既定 4 時、`OPEN_EASYWEB_STORAGE_TZ_OFFSET_HOURS` で時差、既定 9)に、健康チェックと整理を実行(最適化は、有効なら毎週日曜)。同じ日に二度は実行しない。結果は、画面と、状態ファイルに残る。
 - **設定**: 状態の保存先 `OPEN_EASYWEB_STORAGE_MAINTENANCE_FILE`(既定 `/var/www/.open-easy-web-storage-maintenance.json`)。整理の規則 `OPEN_EASYWEB_STORAGE_TIDY_CONFIG`(既定: Linux `/etc/vps-tidy/tidy.toml`、Windows `%LOCALAPPDATA%\\vps-tidy\\tidy.toml`)。規則の書き方は、`vps-tidy` の `tidy.example.toml` と、`tidy.example.windows.toml`。
-- **正直な限界**: 整理の規則ファイルが無いと、整理は何もせずに「規則を読めません」と報告する。SMART は、仮想ディスク(VPS など)では、取得できないことが多い。最適化は、Windows で管理者権限が無いと失敗する(失敗として報告する)。`vps-tidy` は、姉妹リポジトリとして、`../vps-tidy`(と、その依存の `../RS-JSON`)が、横に置いてあることを前提にしたパス依存(他の姉妹リポジトリと同じ運用)。
+- **正直な限界**: 整理の規則ファイルが無いと、整理は何もせずに「規則を読めません」と報告する。SMART は、仮想ディスク(VPS など)では、取得できないことが多い。最適化は、Windows で管理者権限が無いと失敗する(失敗として報告する)。`vps-tidy` は、姉妹リポジトリとして、`../vps-tidy`(と、その依存の `../RJSON`)が、横に置いてあることを前提にしたパス依存(他の姉妹リポジトリと同じ運用)。
 
 ## ロリポップ!向け時間指定オートクロール(cron相当、2026-10-08追加)
 
@@ -579,9 +579,9 @@ Apache-2.0
 **お引越し**: 設定は `OPEN_EASYWEB_LOLIPOP_CRON_FILE`(既定`/var/www/.open-easy-web-lolipop-cron.json`)のJSON1ファイル。新サーバーへはこのファイルをコピーし、環境変数`OPEN_EASYWEB_DIST_SYNC_ADMIN_TOKEN`を設定すれば移せる。
 
 ## JSON処理の使用方針: `parse_secure_sonic`(速い型+安全)と`sonic-rs`は使える所では全て使う(2026-10-14、ユーザー指示)
-正本は[`RS-JSON`](https://github.com/aon-co-jp/RS-JSON)(`README.md`・`PORTING.md`)。
+正本は[`RJSON`](https://github.com/aon-co-jp/RJSON)(`README.md`・`PORTING.md`)。
 
-**方針**: JSONを読む所は、使える所では**全て** `rust-json`(RS-JSON)の `parse_secure_sonic`(`fast`機能、結果は`sonic_rs::Value`)を使う。
+**方針**: JSONを読む所は、使える所では**全て** `rjson`(RJSON)の `parse_secure_sonic`(`fast`機能、結果は`sonic_rs::Value`)を使う。
 `sonic-rs` を直接使える所(型付き構造体への読み込みなど)も同様。使えない所は `parse_secure`(結果は`serde_json::Value`)を使う。
 外部から来る信頼できない入力(HTTP本文・ネットワーク越しのファイル・アップロード)は、**必ずサイズ・深さ・重複キーの上限つき**で読む。
 
@@ -592,10 +592,10 @@ Apache-2.0
 - ✅ 読み取り中心で、JSONを大きく・頻繁に読む所(キャッシュJSON、設定、APIの応答、ログ、インデックス)。
 - ✅ 外部からの入力の入口(速さより防御が目的。`parse_secure`でも可)。
 - ⚠️ `serde_json::Value`を関数間で受け渡している既存コードは、型を`sonic_rs::Value`に直す書き換えが要る(`JsonValueTrait`/`JsonContainerTrait`のメソッド)。書き換えずに`serde_json::Value`へ読むと速くならない。
-- ❌ WASM(`rust_json::light`、依存ゼロ)、PHP/JavaScript側のJSON処理(Rustの部品は使えない)。
+- ❌ WASM(`rjson::light`、依存ゼロ)、PHP/JavaScript側のJSON処理(Rustの部品は使えない)。
 - 注意: 依存先の`sonic-rs`は内部で`unsafe`を使う(自前コードに`unsafe`は無い)。小さなJSON(数KB)では体感差が出ない。速度目的の書き換えは、実測で効く所から。
 
-**導入**: `Cargo.toml`に `rust-json = { path = "../RS-JSON", features = ["fast"] }`。使用例は`RS-JSON/README.md`。
+**導入**: `Cargo.toml`に `rjson = { path = "../RJSON", features = ["fast"] }`。使用例は`RJSON/README.md`。
 
 **このリポジトリでの適用状況**: 未適用(方針のみ)。コードの切り替えは、JSONを大きく・頻繁に読む所から実測して順に行う。
 
@@ -604,14 +604,14 @@ Apache-2.0
 作者 / Author: 石 塚 正 浩（MASAHIRO ISHIZUKA） (https://github.com/aon-co-jp)
 
 ## API 方針: REST 全廃・Connect(2026-11-04)
-新しい管理APIは REST で作らず、Connect(POST、RS-JSON)(`POST /open_easy_web.admin.<Service>/<Method>`、JSON、読み書きは RS-JSON)にします。`curl` から呼べ、画面(WASM)は `fetch` のままです。旧 REST の経路は削除しました。ほかの既存の REST 風 API も、すべて Connect へ移しました(2026-11-04。例外と対応表は `CLAUDE.md`)。詳細は `CLAUDE.md`「API 方針」と `proto/open_easy_web/admin/v1/admin.proto`。
+新しい管理APIは REST で作らず、Connect(POST、RJSON)(`POST /open_easy_web.admin.<Service>/<Method>`、JSON、読み書きは RJSON)にします。`curl` から呼べ、画面(WASM)は `fetch` のままです。旧 REST の経路は削除しました。ほかの既存の REST 風 API も、すべて Connect へ移しました(2026-11-04。例外と対応表は `CLAUDE.md`)。詳細は `CLAUDE.md`「API 方針」と `proto/open_easy_web/admin/v1/admin.proto`。
 
 ## API 方針: REST 全廃・gRPC / Connect へ (2026-11-04)
 
 ### 日本語
 - **REST は全廃する。新しい API は REST で作らない。** ブラウザや `curl` から呼ぶ API は **Connect の単純呼び出し**(`POST /<パッケージ>.<Service>/<Method>`、`content-type: application/json`、本文は JSON)、サービス間は **gRPC / gRPC-web**(RPoem の管理API `open_runo.admin.v1.Admin` と同じ流儀)。ストリーミングは、必要になってから。
 - **既存の REST は、触るときに順に移す。** 移したら旧 REST の経路は消す。移行が終わるまで残るが、**新規には追加しない**。
-- **JSON は RS-JSON に統一**する(読み込みは `from_str_secure` / `parse_secure` でサイズ・深さ・重複キーの上限つき、書き出しは `rust_json::fast`)。ブラウザの WASM に `prost` は入れない(サイズが増えるため)。
+- **JSON は RJSON に統一**する(読み込みは `from_str_secure` / `parse_secure` でサイズ・深さ・重複キーの上限つき、書き出しは `rjson::fast`)。ブラウザの WASM に `prost` は入れない(サイズが増えるため)。
 - **例外(自分たちの API ではなく、相手の規格が決めているもの)**: ACME、OAuth/OIDC のコールバック、第三者(GitHub など)からの Webhook、ヘルスチェック、静的ファイル配信、OTLP など。これらは規格どおりの HTTP を受ける。
 - 参考実装: `RPoem`(`open_runo.admin.v1.Admin`)、`open-easy-web`(`server/src/connect.rs`、`proto/open_easy_web/admin/v1/admin.proto`)。
 - ※ このリポジトリのコードが既に方針どおりかどうかは、各リポジトリの現状による。この節は方針の記録であり、コードの変更を意味しない。
@@ -619,7 +619,7 @@ Apache-2.0
 ### English
 - **REST is being abolished. New APIs are not built as REST.** APIs called from browsers or `curl` use **Connect unary calls** (`POST /<package>.<Service>/<Method>`, `content-type: application/json`, JSON body); service-to-service calls use **gRPC / gRPC-web** (the same style as RPoem's admin API `open_runo.admin.v1.Admin`). Streaming only when it is actually needed.
 - **Existing REST endpoints are migrated one by one, when they are touched.** The old REST route is removed once migrated. Until migration is finished they remain, but **no new ones are added**.
-- **JSON is unified on RS-JSON**: reading with `from_str_secure` / `parse_secure` (size, depth and duplicate-key limits), writing with `rust_json::fast`. `prost` is not put into browser WASM (it would grow the binary).
+- **JSON is unified on RJSON**: reading with `from_str_secure` / `parse_secure` (size, depth and duplicate-key limits), writing with `rjson::fast`. `prost` is not put into browser WASM (it would grow the binary).
 - **Exceptions (shapes dictated by someone else's standard, not our own API)**: ACME, OAuth/OIDC callbacks, webhooks from third parties (e.g. GitHub), health checks, static file serving, OTLP, and so on. These accept plain HTTP as the standard requires.
 - Reference implementations: `RPoem` (`open_runo.admin.v1.Admin`) and `open-easy-web` (`server/src/connect.rs`, `proto/open_easy_web/admin/v1/admin.proto`).
 - Note: whether the code in a given repository already follows this policy depends on that repository. This section records the policy; it does not mean the code has been changed.
@@ -627,7 +627,7 @@ Apache-2.0
 ### Deutsch (KI-Übersetzung, redaktionell überarbeitet; noch nicht von Muttersprachlern geprüft)
 - **REST wird vollständig abgeschafft; neue APIs entstehen nicht mehr als REST.** APIs, die aus dem Browser oder per `curl` aufgerufen werden, verwenden **unäre Connect-Aufrufe** (`POST /<Paket>.<Service>/<Methode>`, `content-type: application/json`, JSON-Body). Zwischen Diensten kommen **gRPC bzw. gRPC-web** zum Einsatz, im selben Stil wie die Admin-API von RPoem (`open_runo.admin.v1.Admin`). Streaming wird erst ergänzt, wenn es tatsächlich gebraucht wird.
 - **Bestehende REST-Endpunkte werden schrittweise umgestellt, und zwar immer dann, wenn man ohnehin an ihnen arbeitet.** Sobald ein Endpunkt umgestellt ist, wird die alte REST-Route entfernt. Bis zum Abschluss der Migration bleiben die übrigen bestehen, es werden aber **keine neuen mehr hinzugefügt**.
-- **JSON wird einheitlich über RS-JSON verarbeitet**: Gelesen wird mit `from_str_secure` bzw. `parse_secure` (mit Obergrenzen für Größe, Verschachtelungstiefe und doppelte Schlüssel), geschrieben mit `rust_json::fast`. `prost` wird nicht in das Browser-WASM aufgenommen, da es die Datei vergrößern würde.
+- **JSON wird einheitlich über RJSON verarbeitet**: Gelesen wird mit `from_str_secure` bzw. `parse_secure` (mit Obergrenzen für Größe, Verschachtelungstiefe und doppelte Schlüssel), geschrieben mit `rjson::fast`. `prost` wird nicht in das Browser-WASM aufgenommen, da es die Datei vergrößern würde.
 - **Ausnahmen (Schnittstellen, deren Form ein fremder Standard vorgibt und die nicht zu unserer eigenen API gehören)**: ACME, OAuth/OIDC-Callbacks, Webhooks von Drittanbietern (z. B. GitHub), Health-Checks, die Auslieferung statischer Dateien, OTLP und Ähnliches. Diese nehmen, wie vom jeweiligen Standard verlangt, gewöhnliches HTTP entgegen.
 - Referenzimplementierungen: `RPoem` (`open_runo.admin.v1.Admin`) und `open-easy-web` (`server/src/connect.rs`, `proto/open_easy_web/admin/v1/admin.proto`).
 - Hinweis: Ob der Code eines einzelnen Repositorys diese Richtlinie bereits erfüllt, hängt vom jeweiligen Repository ab. Dieser Abschnitt dokumentiert lediglich die Richtlinie; er besagt nicht, dass der Code schon angepasst wurde.
@@ -635,7 +635,7 @@ Apache-2.0
 ### Русский (перевод выполнен с помощью ИИ и отредактирован; носителями языка пока не проверен)
 - **От REST мы полностью отказываемся; новые API больше не создаются в стиле REST.** API, к которым обращаются из браузера или через `curl`, используют **унарные вызовы Connect** (`POST /<пакет>.<Service>/<Method>`, `content-type: application/json`, тело запроса — JSON). Для взаимодействия между сервисами применяются **gRPC и gRPC-web** — в том же стиле, что и административный API RPoem (`open_runo.admin.v1.Admin`). Потоковая передача данных добавляется лишь тогда, когда в ней действительно возникает необходимость.
 - **Существующие REST-эндпоинты переводятся поэтапно — по мере того, как с ними приходится работать.** После перевода старый REST-маршрут удаляется. Пока миграция не завершена, оставшиеся эндпоинты сохраняются, но **новые не добавляются**.
-- **Работа с JSON унифицирована на основе RS-JSON**: чтение — через `from_str_secure` или `parse_secure` (с ограничениями на размер, глубину вложенности и повторяющиеся ключи), запись — через `rust_json::fast`. `prost` в браузерный WASM не включается, поскольку это увеличило бы размер файла.
+- **Работа с JSON унифицирована на основе RJSON**: чтение — через `from_str_secure` или `parse_secure` (с ограничениями на размер, глубину вложенности и повторяющиеся ключи), запись — через `rjson::fast`. `prost` в браузерный WASM не включается, поскольку это увеличило бы размер файла.
 - **Исключения (интерфейсы, форму которых определяет чужой стандарт, а не наш собственный API)**: ACME, обратные вызовы OAuth/OIDC, вебхуки сторонних сервисов (например, GitHub), проверки работоспособности, раздача статических файлов, OTLP и тому подобное. Такие интерфейсы принимают обычный HTTP, как того требует соответствующий стандарт.
 - Эталонные реализации: `RPoem` (`open_runo.admin.v1.Admin`) и `open-easy-web` (`server/src/connect.rs`, `proto/open_easy_web/admin/v1/admin.proto`).
 - Примечание: соответствует ли код конкретного репозитория этой политике, зависит от самого репозитория. Данный раздел лишь фиксирует политику и не означает, что код уже изменён.
@@ -654,7 +654,7 @@ Apache-2.0
 | GraphQL | 欲しい項目を問い合わせる形式 | 一部だけ(**問い合わせ(読み取り)専用**) |
 | WASM | Rust をブラウザの中で動かす仕組み | いいえ(画面を作る技術) |
 
-- **ブラウザの画面や `curl` から呼ぶ API は Connect**(POST、JSON を RS-JSON で読み書き)。ブラウザの WASM は素の gRPC を話せず、Connect なら `fetch` のままで、`prost` を足さずに済む(画面のサイズも増えない)。
+- **ブラウザの画面や `curl` から呼ぶ API は Connect**(POST、JSON を RJSON で読み書き)。ブラウザの WASM は素の gRPC を話せず、Connect なら `fetch` のままで、`prost` を足さずに済む(画面のサイズも増えない)。
 - **サービス同士の通信(サーバー間、重い処理、ストリーミング)は gRPC。** 多くは Connect で足りるので、ストリーミングが必要になった所だけ gRPC に上げる。
 - **GraphQL は、まとめて問い合わせたいときの読み取り専用。** 書き込み(操作)には使わない。
 - **WASM は画面を作る技術として、そのまま使う。** 画面から呼ぶ API が Connect になっただけ。
@@ -673,7 +673,7 @@ Apache-2.0
 | GraphQL | A query language: ask for exactly the fields you want | Partly (**read-only queries**) |
 | WASM | Runs Rust inside the browser | No (a UI technology) |
 
-- **APIs called from browser screens or `curl` use Connect** (POST, JSON read and written with RS-JSON). Browser WASM cannot speak plain gRPC; with Connect it stays a `fetch`, and `prost` is not needed (the binary does not grow).
+- **APIs called from browser screens or `curl` use Connect** (POST, JSON read and written with RJSON). Browser WASM cannot speak plain gRPC; with Connect it stays a `fetch`, and `prost` is not needed (the binary does not grow).
 - **Service-to-service calls (server to server, heavy work, streaming) use gRPC.** Connect is enough in most places; move a call to gRPC only where streaming is actually needed.
 - **GraphQL is read-only**, for queries that gather several pieces of data. It is not used for writes (operations).
 - **WASM stays as the way to build the UI.** The API it calls simply became Connect.
@@ -692,7 +692,7 @@ Apache-2.0
 | GraphQL | Abfragesprache, mit der man genau die benötigten Felder anfordert | teilweise (**nur für lesende Abfragen**) |
 | WASM | Führt Rust-Code direkt im Browser aus | nein (Technik für die Oberfläche) |
 
-- **APIs, die von Browseroberflächen oder per `curl` aufgerufen werden, verwenden Connect** (POST; JSON wird mit RS-JSON gelesen und geschrieben). WASM im Browser kann kein reines gRPC sprechen. Mit Connect bleibt es bei einem gewöhnlichen `fetch`, und `prost` ist nicht nötig – die WASM-Datei wird dadurch nicht größer.
+- **APIs, die von Browseroberflächen oder per `curl` aufgerufen werden, verwenden Connect** (POST; JSON wird mit RJSON gelesen und geschrieben). WASM im Browser kann kein reines gRPC sprechen. Mit Connect bleibt es bei einem gewöhnlichen `fetch`, und `prost` ist nicht nötig – die WASM-Datei wird dadurch nicht größer.
 - **Für die Kommunikation zwischen Diensten (Server zu Server, rechenintensive Aufgaben, Streaming) wird gRPC eingesetzt.** In den meisten Fällen reicht Connect aus; auf gRPC wird nur dort umgestellt, wo Streaming tatsächlich gebraucht wird.
 - **GraphQL dient ausschließlich lesenden Abfragen**, wenn mehrere Informationen gebündelt abgefragt werden sollen. Für Schreibzugriffe (Operationen) wird es nicht verwendet.
 - **WASM bleibt die Technik für die Oberfläche.** Geändert hat sich lediglich, dass die aufgerufene API nun auf Connect beruht.
@@ -711,7 +711,7 @@ Apache-2.0
 | GraphQL | Язык запросов: клиент запрашивает ровно те поля, которые ему нужны | частично (**только запросы на чтение**) |
 | WASM | Позволяет выполнять код на Rust прямо в браузере | нет (технология для интерфейса) |
 
-- **API, которые вызываются из браузерных интерфейсов или через `curl`, строятся на Connect** (POST; JSON читается и записывается через RS-JSON). Браузерный WASM не умеет работать с «чистым» gRPC. С Connect достаточно обычного `fetch`, а `prost` не требуется — размер WASM-файла не увеличивается.
+- **API, которые вызываются из браузерных интерфейсов или через `curl`, строятся на Connect** (POST; JSON читается и записывается через RJSON). Браузерный WASM не умеет работать с «чистым» gRPC. С Connect достаточно обычного `fetch`, а `prost` не требуется — размер WASM-файла не увеличивается.
 - **Для обмена между сервисами (сервер — сервер, ресурсоёмкие задачи, потоковая передача) применяется gRPC.** В большинстве случаев достаточно Connect; на gRPC переходят только там, где потоковая передача действительно необходима.
 - **GraphQL используется только для чтения**, когда нужно получить сразу несколько связанных данных. Для записи (операций) он не применяется.
 - **WASM по-прежнему остаётся технологией для интерфейса.** Изменилось лишь то, что вызываемый им API теперь построен на Connect.
@@ -724,7 +724,7 @@ Apache-2.0
 ### 日本語
 - **目的**: 1台のVPSに `open-web-server`(=Apache相当)と `RPoem`(=Tomcat相当)を**1回だけ**入れれば、そのVPSの全Webサイト(静的/PHP)とWebアプリ(Rust等)を、サイトごとの分身(ワーカー)で非同期・マルチスレッドに収容する。サイトごとのインストールはしない。
 - **仕様書(正本)**: `open-easy-web/docs/RPOEM_BUNSHIN_HOSTING_SPEC.md`(§1.1=ユーザー確認済みの方針、§5.1=分離レベル、§7=差分と段階、§9=未決、§11=実装状況)。
-- **決定済み(ユーザー)**: (1) 他人のサイトを預かるかは設定で切替。**既定は `isolation = "trusted"`(自分のサイトのみ)**、`"tenant"` は明示操作(`AllowTenantMode`)で有効化する別実装(未実装、`sites.toml` で指定すると拒否される)。(2) 設定は新設の **`sites.toml`**(`OPEN_WEB_SERVER_SITES_FILE`)。既存の `domains.toml` / `web_vhosts.toml` は読み取り互換のまま。(3) 振り分け=open-web-server、監督=RPoem appserver の分担を維持。(4) REST は新設しない(Connect/gRPC、JSONはRS-JSON)。
+- **決定済み(ユーザー)**: (1) 他人のサイトを預かるかは設定で切替。**既定は `isolation = "trusted"`(自分のサイトのみ)**、`"tenant"` は明示操作(`AllowTenantMode`)で有効化する別実装(未実装、`sites.toml` で指定すると拒否される)。(2) 設定は新設の **`sites.toml`**(`OPEN_WEB_SERVER_SITES_FILE`)。既存の `domains.toml` / `web_vhosts.toml` は読み取り互換のまま。(3) 振り分け=open-web-server、監督=RPoem appserver の分担を維持。(4) REST は新設しない(Connect/gRPC、JSONはRJSON)。
 - **完了(すべて `origin/main` へpush済みを確認)**:
   - `open-web-server` `a862f61`: `sites.rs`(`sites.toml`→既存テナント/vhost展開)、サイト別同時接続上限(超過は503+`Retry-After`、processのみ)、ポート自動割当(IDハッシュで安定・使用中/固定ポート回避)。`sites.toml` 由来テナントは `domains.toml` へ永続化しない(`managed_by`)。
   - `open-web-server` `c971a38`: `site-fleet` feature(既定オフ)。`command` 付きprocessサイトを RPoem の `SiteFleet` で起動・監視。feature無しで `command` があれば設定エラー。
@@ -748,7 +748,7 @@ Apache-2.0
 ### English
 - **Goal**: install `open-web-server` (Apache-like) and `RPoem` (Tomcat-like) **once** per VPS; every website (static/PHP) and web app (Rust etc.) on that VPS is hosted by per-site workers ("shadow clones"), async and multi-threaded. No per-site installs.
 - **Spec (source of truth)**: `open-easy-web/docs/RPOEM_BUNSHIN_HOSTING_SPEC.md` (§1.1 user-confirmed policy, §5.1 isolation levels, §7 diffs/stages, §9 open questions, §11 status).
-- **Decided (by the user)**: (1) Hosting other people's sites is a setting. **Default `isolation = "trusted"` (own sites only)**; `"tenant"` is a separate implementation enabled by an explicit step (`AllowTenantMode`) and is not built yet (a `sites.toml` asking for it is rejected). (2) New config file **`sites.toml`** (`OPEN_WEB_SERVER_SITES_FILE`); existing `domains.toml` / `web_vhosts.toml` stay readable. (3) Routing = open-web-server, supervision = RPoem appserver. (4) No new REST (Connect/gRPC, RS-JSON).
+- **Decided (by the user)**: (1) Hosting other people's sites is a setting. **Default `isolation = "trusted"` (own sites only)**; `"tenant"` is a separate implementation enabled by an explicit step (`AllowTenantMode`) and is not built yet (a `sites.toml` asking for it is rejected). (2) New config file **`sites.toml`** (`OPEN_WEB_SERVER_SITES_FILE`); existing `domains.toml` / `web_vhosts.toml` stay readable. (3) Routing = open-web-server, supervision = RPoem appserver. (4) No new REST (Connect/gRPC, RJSON).
 - **Done (all verified pushed to `origin/main`)**:
   - `open-web-server` `a862f61`: `sites.rs` (`sites.toml` -> existing tenants/vhosts), per-site concurrency limit (503 + `Retry-After`, process sites only), stable auto port assignment (id hash, skips busy/fixed ports). Tenants from `sites.toml` are not persisted to `domains.toml` (`managed_by`).
   - `open-web-server` `c971a38`: `site-fleet` feature (off by default). Process sites with `command` are started and supervised by RPoem's `SiteFleet`; without the feature a `command` is a config error.
@@ -776,7 +776,7 @@ RPoem「分身の術」ホスティングの続きをお願いします。リポ
 まず仕様書の §1.1・§9・§11 と、各リポジトリの CLAUDE.md / PORTING.md 末尾の「2026-11-15 RPoem「分身の術」ホスティング」節を読んでください。
 状態: 段階1(open-web-server a862f61)、配線(c971a38)、SiteFleet(RPoem 2b50b3e)は origin/main に push 済み。本番VPSは未反映です。
 次にやること: (1) site-fleet ありで sites.toml の process サイトを実プロセスで通し確認(起動→healthy→503上限→crash復帰)、(2) hyper での転送、(3) 段階3(別uid・cgroup・Isolator trait・PHP-FPMプール)。
-決定済み: 既定は isolation="trusted"(自分のサイトのみ)、"tenant" は別実装・明示操作で有効化。設定は新設の sites.toml、REST は新設しない(Connect/gRPC、JSONはRS-JSON)。
+決定済み: 既定は isolation="trusted"(自分のサイトのみ)、"tenant" は別実装・明示操作で有効化。設定は新設の sites.toml、REST は新設しない(Connect/gRPC、JSONはRJSON)。
 注意: ビルド/テストは WSL(Ubuntu)で背景実行。git stash は使わない。本番VPSは確認なしに触らない。push はユーザー本人の言葉があってから。チャットは日本語のみ。
 ```
 
@@ -785,7 +785,7 @@ Please continue the RPoem "shadow-clone" (bunshin) hosting work. Repositories: F
 First read spec sections 1.1, 9 and 11, and the section "2026-11-15 RPoem bunshin hosting" at the end of each repository's CLAUDE.md / PORTING.md.
 State: stage 1 (open-web-server a862f61), the wiring (c971a38) and SiteFleet (RPoem 2b50b3e) are pushed to origin/main. Production VPS is untouched.
 Next: (1) end-to-end check of a process site from sites.toml with site-fleet on real processes (start -> healthy -> 503 limit -> crash recovery), (2) hyper-based forwarding, (3) stage 3 (per-site uid, cgroup, Isolator trait, PHP-FPM pools).
-Decided: default isolation="trusted" (own sites only); "tenant" is a separate, explicitly enabled implementation. New config file sites.toml; no new REST (Connect/gRPC, RS-JSON).
+Decided: default isolation="trusted" (own sites only); "tenant" is a separate, explicitly enabled implementation. New config file sites.toml; no new REST (Connect/gRPC, RJSON).
 Cautions: build and test in WSL (Ubuntu) in the background. No git stash. Do not touch the production VPS without asking. Push only on the user's own words. Chat in Japanese only.
 ```
 
@@ -834,7 +834,7 @@ RPoem「分身の術」ホスティングの続きをお願いします。リポ
 まず各リポジトリの CLAUDE.md / PORTING.md 末尾の「2026-11-17 追記: 実プロセス通し確認」節と、仕様書の §1.1・§9・§11 を読んでください。
 状態: 段階1(open-web-server a862f61)、配線(c971a38)、SiteFleet(RPoem 2b50b3e)は push 済み。実プロセスの通し確認(起動・転送・503上限・crash復帰)は e2e_site_fleet で成功済み。本番VPSは未反映です。
 次にやること: (1) hyper での転送(keep-alive・chunked・WebSocket)、(2) 段階3(別uid・cgroup・Isolator trait・PHP-FPMプール)、(3) Admin Site* RPC と管理UI。
-決定済み: 既定は isolation="trusted"(自分のサイトのみ)、"tenant" は別実装・明示操作で有効化。設定は新設の sites.toml、REST は新設しない(Connect/gRPC、JSONはRS-JSON)。
+決定済み: 既定は isolation="trusted"(自分のサイトのみ)、"tenant" は別実装・明示操作で有効化。設定は新設の sites.toml、REST は新設しない(Connect/gRPC、JSONはRJSON)。
 注意: ビルド/テストは WSL(Ubuntu)で背景実行。git stash は使わない。本番VPSは確認なしに触らない。push はユーザー本人の言葉があってから。チャットは日本語のみ。
 ```
 
@@ -843,7 +843,7 @@ Please continue the RPoem "shadow-clone" (bunshin) hosting work. Repositories: F
 First read the section "2026-11-17 追記: 実プロセス通し確認" at the end of each repository's CLAUDE.md / PORTING.md, and spec sections 1.1, 9 and 11.
 State: stage 1 (open-web-server a862f61), the wiring (c971a38) and SiteFleet (RPoem 2b50b3e) are pushed. The real-process E2E (start, forward, 503 limit, crash recovery) passes in e2e_site_fleet. Production VPS is untouched.
 Next: (1) hyper-based forwarding (keep-alive, chunked, WebSocket), (2) stage 3 (per-site uid, cgroup, Isolator trait, PHP-FPM pools), (3) Admin Site* RPCs and an admin UI.
-Decided: default isolation="trusted" (own sites only); "tenant" is a separate, explicitly enabled implementation. New config file sites.toml; no new REST (Connect/gRPC, RS-JSON).
+Decided: default isolation="trusted" (own sites only); "tenant" is a separate, explicitly enabled implementation. New config file sites.toml; no new REST (Connect/gRPC, RJSON).
 Cautions: build and test in WSL (Ubuntu) in the background. No git stash. Do not touch the production VPS without asking. Push only on the user's own words. Chat in Japanese only.
 ```
 

@@ -1,4 +1,4 @@
-//! アカウント系の Connect 呼び出し(`POST /open_easy_web.admin.Account/<Method>`、POST、RS-JSON)。
+//! アカウント系の Connect 呼び出し(`POST /open_easy_web.admin.Account/<Method>`、POST、RJSON)。
 //! ログイン前から呼べる(トークン自体が資格情報)。共通の `call` は `api_auto_update.rs` のものを再利用する。
 
 use serde::Serialize;

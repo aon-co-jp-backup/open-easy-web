@@ -2,7 +2,7 @@
 //!
 //! 4ステップ: (a) DuckDNSアカウント作成への外部リンク案内、(b) サブ
 //! ドメイン名+トークン入力、(c) `open-web-server`側の
-//! Connect `Admin/SetupFreeDomain`(POST、RS-JSON)を呼んで即時疎通確認(1インスタンス
+//! Connect `Admin/SetupFreeDomain`(POST、RJSON)を呼んで即時疎通確認(1インスタンス
 //! につき最大20ドメインまで登録可能)、(d) 成功したらSFTP接続コマンド例も
 //! 一緒に表示(`Admin/GetSftpConnectionInfo`、複数ドメイン登録時は
 //! どれを使うか選択できる)。加えて、登録済みドメイン一覧+残り枠の表示・
