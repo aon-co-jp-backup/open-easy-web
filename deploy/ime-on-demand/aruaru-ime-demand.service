@@ -1,0 +1,20 @@
+[Unit]
+Description=aruaru-IME on-demand gateway
+After=network.target open-easy-web.service
+
+[Service]
+ExecStart=/usr/bin/python3 -IB /opt/aruaru-ime/ondemand/gateway.py
+Restart=always
+RestartSec=2
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryMax=96M
+TasksMax=64
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+
+[[domain]]
+host = "easy-web.tokyo"
+backend = "open_runo"
+backend_addr = "127.0.0.1:14660"
+db_uri = "n/a"
+path_prefix = "/ime"
+strip_prefix = false
+
+[[domain]]
+host = "easy-web.tokyo"
+backend = "open_runo"
+backend_addr = "127.0.0.1:8080"
+db_uri = "n/a"
+path_prefix = "/ime/download"
+strip_prefix = false
