@@ -105,17 +105,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "async-trait"
-version = "0.1.91"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae36dc4177970ef04fde5178d3e2429882def40e57a451f919c098f72baa6cec"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.3",
-]
-
-[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -378,9 +367,9 @@ checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
 
 [[package]]
 name = "cookie"
-version = "0.18.3"
+version = "0.18.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
+checksum = "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010"
 dependencies = [
  "percent-encoding",
  "time",
@@ -653,9 +642,9 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "ecdsa"
-version = "0.17.0"
+version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0681a4fc24c767085329728d8dfba959af91228aa4610cca4f8ce317ba46ae0"
+checksum = "b31635845eb6b8be1cc614f7362b617641f5cac177e88da15cc759461c832d53"
 dependencies = [
  "der",
  "digest",
@@ -694,9 +683,9 @@ dependencies = [
 
 [[package]]
 name = "elliptic-curve"
-version = "0.14.1"
+version = "0.14.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d65aa39b3a5c1c9c1b745c9a019234bb7a21b77abcb4f4d266d706e2d577d65"
+checksum = "900f37e7e18d74a2347389af6cd69e3a30d5cc9e697f40004865679aa75e9c7c"
 dependencies = [
  "base16ct",
  "crypto-bigint",
@@ -1872,9 +1861,9 @@ dependencies = [
  "qrcode",
  "rand 0.10.2",
  "reqwest",
+ "rjson",
  "russh",
  "russh-sftp",
- "rust-json",
  "serde",
  "serde_json",
  "sha1",
@@ -1908,18 +1897,15 @@ version = "0.1.0"
 name = "open_raid_z_core"
 version = "0.0.1"
 dependencies = [
- "async-trait",
  "bincode",
  "bitflags",
  "flate2",
  "lettre",
- "russh",
- "russh-sftp",
+ "rstd-ssh",
+ "rstd-thiserror",
  "serde",
  "serde_json",
  "sha2",
- "thiserror",
- "tokio",
  "toml",
  "tracing",
  "ureq",
@@ -1962,9 +1948,9 @@ dependencies = [
 
 [[package]]
 name = "p521"
-version = "0.14.0"
+version = "0.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ad64cc32c2dc466317c12ee5853e61f159f9eab1fe7efade0395dc2e7b43449"
+checksum = "8e6634cd83c1e13e476d1ffefb06c9c070ec60c3f556cd6f5191fe495759dc08"
 dependencies = [
  "base16ct",
  "ecdsa",
@@ -2514,6 +2500,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rjson"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sonic-rs",
+ "thiserror",
+]
+
+[[package]]
 name = "rkyv"
 version = "0.8.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2571,6 +2567,29 @@ dependencies = [
  "rand_core 0.10.1",
  "zeroize",
 ]
+
+[[package]]
+name = "rstd-anyhow"
+version = "0.1.0"
+source = "git+https://github.com/aon-co-jp/RStd#de62518f9f6b4254e0a0c064f541c74e680122ef"
+
+[[package]]
+name = "rstd-crypto"
+version = "0.1.0"
+source = "git+https://github.com/aon-co-jp/RStd#de62518f9f6b4254e0a0c064f541c74e680122ef"
+
+[[package]]
+name = "rstd-ssh"
+version = "0.1.0"
+source = "git+https://github.com/aon-co-jp/RStd#de62518f9f6b4254e0a0c064f541c74e680122ef"
+dependencies = [
+ "rstd-crypto",
+]
+
+[[package]]
+name = "rstd-thiserror"
+version = "0.1.0"
+source = "git+https://github.com/aon-co-jp/RStd#de62518f9f6b4254e0a0c064f541c74e680122ef"
 
 [[package]]
 name = "russh"
@@ -2684,16 +2703,6 @@ dependencies = [
  "tokio",
  "wasm-bindgen",
  "wasm-bindgen-futures",
-]
-
-[[package]]
-name = "rust-json"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "sonic-rs",
- "thiserror",
 ]
 
 [[package]]
@@ -2944,9 +2953,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.150"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -3753,9 +3762,9 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 name = "vps-tidy"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "glob",
- "rust-json",
+ "rjson",
+ "rstd-anyhow",
  "serde",
  "serde_json",
  "toml",
@@ -4269,7 +4278,7 @@ name = "zfs_accel_hlsl"
 version = "0.0.1"
 dependencies = [
  "open-cpu",
- "thiserror",
+ "rstd-thiserror",
  "tracing",
 ]
 
